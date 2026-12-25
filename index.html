@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Familieatlas (met wachtwoord)</title>
+<meta name="claude:search" content="Een besloten familieatlas achter een wachtwoord. De bezoeker typt het wachtwoord dat de familie heeft gekregen en opent daarmee de atlas. Zonder wachtwoord is de inhoud versleuteld en onleesbaar. Lichte pagina met een wachtwoordveld en een halve waaier in rood, oker, blauw en groen.">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="slotstijl">
+:root{color-scheme:light dark;--g:light-dark(#fff,#16181b);--i:light-dark(#1c2126,#f0f1f2);--z:light-dark(#59626b,#a9b1b9);--r:light-dark(#a9adb2,#666e76);--k:light-dark(#1f4e79,#8fc0ee);--kt:light-dark(#fff,#10202f);--f:light-dark(#a3261c,#ff9d92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--g);color:var(--i);font:17px/1.55 Figtree,system-ui,sans-serif}
+#slot{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;padding:24px 20px;grid-template-columns:minmax(0,380px)}
+#slot svg{width:min(270px,72vw);display:block;margin-bottom:26px}
+#slot h1{font:400 38px/1.05 Literata,Georgia,serif;margin:0 0 10px;text-align:center}#slot p{margin:0 0 22px;text-align:center;color:var(--z)}
+#slot form{width:100%;display:grid;gap:12px}#slot label{font-weight:600}
+#slot input[type=text],#slot input[type=password]{width:100%;height:52px;font:inherit;font-size:18px;padding:0 14px;border:1.5px solid var(--r);border-radius:10px;background:var(--g);color:var(--i);margin-top:6px}
+#slot .rij2{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400}#slot .rij2 input{width:22px;height:22px;flex:none;accent-color:var(--k)}
+#slot button{height:52px;border:0;border-radius:10px;background:var(--k);color:var(--kt);font:600 18px Figtree,system-ui,sans-serif;cursor:pointer}#slot button:disabled{opacity:.65;cursor:default}
+#slot :focus-visible{outline:3px solid var(--k);outline-offset:2px}#slot #melding{color:var(--f);margin:0;min-height:1.6em;text-align:left}#slot .hulp{font-size:15px;margin:0;text-align:left}
+</style>
+</head>
+<body>
+<main id="slot">
+  <svg viewBox="0 0 200 104" aria-hidden="true"><g fill="none" stroke-width="27"><path stroke="#c2513f" d="M20 100A80 80 0 0 1 43.4 43.4"/><path stroke="#d19a35" d="M43.4 43.4A80 80 0 0 1 100 20"/><path stroke="#3f77ad" d="M100 20A80 80 0 0 1 156.6 43.4"/><path stroke="#4b8c5f" d="M156.6 43.4A80 80 0 0 1 180 100"/></g><path fill="currentColor" d="M66 100a34 34 0 0 1 68 0z"/></svg>
+  <h1>Familieatlas</h1>
+  <p>Typ het wachtwoord dat je van de familie hebt gekregen.</p>
+  <form id="slotform">
+    <label>Wachtwoord<input id="wachtwoord" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <p class="hulp">Hoofdletters, spaties en streepjes maken niet uit.</p>
+    <label class="rij2"><input id="toonww" type="checkbox">Wachtwoord tonen</label>
+    <label class="rij2"><input id="onthoud" type="checkbox">Onthouden op dit apparaat</label>
+    <button id="openen">Atlas openen</button>
+    <p id="melding" role="alert"></p>
+  </form>
+</main>
+<script>
+// Alles behalve dit scherm is versleuteld (AES-256-GCM). Het wachtwoord geeft via PBKDF2 toegang tot de sleutel.
+{const SLOT={"zout":"EFkG4QT6tmhU/IY1/l6dQQ==","rondes":3000000,"sleutel":"EWG2ckM8oTceebxCT8DWJLuoopI8AgR3J6a4RBt/VaEmHZYcRDqYJu7BgUvNmdrcIlXPrqKFN1mZqPOi","atlas":"d/86f1abc4.bin"};
+const el=i=>document.getElementById(i),van64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),naar64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const PLEK='familieatlas-sleutel',tekst=new TextEncoder();
+const lees=()=>{try{return localStorage.getItem(PLEK)}catch{return null}},zet=v=>{try{v?localStorage.setItem(PLEK,v):localStorage.removeItem(PLEK)}catch{}};
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const aes=(k,wat)=>crypto.subtle.importKey('raw',k,'AES-GCM',false,wat);
+const open_=(k,b,naam)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:tekst.encode(naam)},k,b.subarray(12));
+async function metWachtwoord(w){const b=await crypto.subtle.importKey('raw',tekst.encode(norm(w)),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:van64(SLOT.zout),iterations:SLOT.rondes},b,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new Uint8Array(await open_(k,van64(SLOT.sleutel),'sleutel'))}
+async function haal(naam,k){const r=await fetch(naam);if(!r.ok)throw Error('laden '+r.status);return open_(k,new Uint8Array(await r.arrayBuffer()),naam)}
+async function start(ruw){const k=await aes(ruw,['decrypt']),P=JSON.parse(new TextDecoder().decode(await haal(SLOT.atlas,k)));
+  // foto's en scans: pas ophalen en ontsleutelen als ze in beeld komen
+  const klaar=new Map(),url=n=>{if(!klaar.has(n)){const f=P.bestanden[n],p=f?haal(f,k).then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))):Promise.reject(Error('ontbreekt '+n));p.catch(()=>klaar.delete(n));klaar.set(n,p)}return klaar.get(n)};
+  const laad=async im=>{const n=im.dataset.scan;try{const u=await url(n);if(im.dataset.scan===n)im.src=u}catch(e){console.error(e);im.dispatchEvent(new Event('error'))}};
+  const io=new IntersectionObserver(l=>{for(const x of l)if(x.isIntersecting){io.unobserve(x.target);laad(x.target)}},{rootMargin:'500px'});
+  const neem=im=>im.loading==='lazy'?io.observe(im):laad(im);
+  new MutationObserver(l=>{for(const m of l)if(m.type==='attributes')neem(m.target);else for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches('img[data-scan]'))neem(n);n.querySelectorAll('img[data-scan]').forEach(neem)}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-scan']});
+  window.ATLASDATA=P.data;el('slotstijl').remove();const s=document.createElement('style');s.textContent=P.css;document.head.append(s);
+  document.title=P.titel;document.body.innerHTML=P.html;const j=document.createElement('script');j.textContent=P.js;document.body.append(j)}
+const zeg=t=>{el('melding').textContent=t},bezig=b=>{el('openen').disabled=b;el('openen').textContent=b?'Atlas openen…':'Atlas openen'};
+el('toonww').onchange=e=>{el('wachtwoord').type=e.target.checked?'text':'password'};
+el('slotform').onsubmit=async e=>{e.preventDefault();const w=el('wachtwoord').value;if(!norm(w))return zeg('Vul het wachtwoord in.');zeg('');bezig(true);
+  let ruw;try{ruw=await metWachtwoord(w)}catch{bezig(false);zeg('Dit wachtwoord klopt niet. Controleer de spelling en probeer het opnieuw.');el('wachtwoord').focus();return}
+  if(el('onthoud').checked)zet(naar64(ruw));
+  try{await start(ruw)}catch(x){console.error(x);if(el('slotform')){bezig(false);zeg('Het wachtwoord klopt, maar de atlas kon niet worden geladen. Controleer je internet en probeer het opnieuw.')}}};
+if(!window.crypto?.subtle){el('openen').disabled=true;zeg('Deze browser kan de atlas niet ontsleutelen. Open de link in een recente versie van Safari, Chrome, Edge of Firefox.')}
+else{const b=lees();if(b){bezig(true);(async()=>{try{await start(van64(b))}catch(x){console.error(x);if(el('slotform')){bezig(false);if(x?.name==='OperationError'){zet(null);zeg('Het wachtwoord is gewijzigd. Vul het nieuwe wachtwoord in.')}else zeg('De atlas kon niet worden geladen. Controleer je internet en ververs de pagina.')}}})()}else if(matchMedia('(hover:hover)').matches)el('wachtwoord').focus()}}
+</script>
+</body>
+</html>
