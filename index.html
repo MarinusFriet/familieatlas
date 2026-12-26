@@ -37,7 +37,7 @@
 </main>
 <script>
 // Alles behalve dit scherm is versleuteld (AES-256-GCM). Het wachtwoord geeft via PBKDF2 toegang tot de sleutel.
-{const SLOT={"zout":"EFkG4QT6tmhU/IY1/l6dQQ==","rondes":3000000,"sleutel":"EWG2ckM8oTceebxCT8DWJLuoopI8AgR3J6a4RBt/VaEmHZYcRDqYJu7BgUvNmdrcIlXPrqKFN1mZqPOi","atlas":"d/11b5bd79.bin"};
+{const SLOT={"zout":"EFkG4QT6tmhU/IY1/l6dQQ==","rondes":3000000,"sleutel":"EWG2ckM8oTceebxCT8DWJLuoopI8AgR3J6a4RBt/VaEmHZYcRDqYJu7BgUvNmdrcIlXPrqKFN1mZqPOi","atlas":"d/23a5f798.bin"};
 const el=i=>document.getElementById(i),van64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),naar64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const PLEK='familieatlas-sleutel',tekst=new TextEncoder();
 const lees=()=>{try{return localStorage.getItem(PLEK)}catch{return null}},zet=v=>{try{v?localStorage.setItem(PLEK,v):localStorage.removeItem(PLEK)}catch{}};
@@ -48,7 +48,8 @@ async function metWachtwoord(w){const b=await crypto.subtle.importKey('raw',teks
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:van64(SLOT.zout),iterations:SLOT.rondes},b,{name:'AES-GCM',length:256},false,['decrypt']);
   return new Uint8Array(await open_(k,van64(SLOT.sleutel),'sleutel'))}
 async function haal(naam,k){const r=await fetch(naam);if(!r.ok)throw Error('laden '+r.status);return open_(k,new Uint8Array(await r.arrayBuffer()),naam)}
-async function start(ruw){const k=await aes(ruw,['decrypt']),P=JSON.parse(new TextDecoder().decode(await haal(SLOT.atlas,k)));
+async function start(ruw){window.ATLASHERLAAD=()=>{try{sessionStorage.setItem(PLEK,naar64(ruw))}catch{}history.replaceState(null,'',location.pathname+location.search);location.reload()};
+  const k=await aes(ruw,['decrypt']),P=JSON.parse(new TextDecoder().decode(await haal(SLOT.atlas,k)));
   // foto's en scans: pas ophalen en ontsleutelen als ze in beeld komen
   const klaar=new Map(),url=n=>{if(!klaar.has(n)){const f=P.bestanden[n],p=f?haal(f,k).then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))):Promise.reject(Error('ontbreekt '+n));p.catch(()=>klaar.delete(n));klaar.set(n,p)}return klaar.get(n)};
   const laad=async im=>{const n=im.dataset.scan;try{const u=await url(n);if(im.dataset.scan===n)im.src=u}catch(e){console.error(e);im.dispatchEvent(new Event('error'))}};
@@ -64,7 +65,7 @@ el('slotform').onsubmit=async e=>{e.preventDefault();const w=el('wachtwoord').va
   if(el('onthoud').checked)zet(naar64(ruw));
   try{await start(ruw)}catch(x){console.error(x);if(el('slotform')){bezig(false);zeg('Het wachtwoord klopt, maar de atlas kon niet worden geladen. Controleer je internet en probeer het opnieuw.')}}};
 if(!window.crypto?.subtle){el('openen').disabled=true;zeg('Deze browser kan de atlas niet ontsleutelen. Open de link in een recente versie van Safari, Chrome, Edge of Firefox.')}
-else{const b=lees();if(b){bezig(true);(async()=>{try{await start(van64(b))}catch(x){console.error(x);if(el('slotform')){bezig(false);if(x?.name==='OperationError'){zet(null);zeg('Het wachtwoord is gewijzigd. Vul het nieuwe wachtwoord in.')}else zeg('De atlas kon niet worden geladen. Controleer je internet en ververs de pagina.')}}})()}else if(matchMedia('(hover:hover)').matches)el('wachtwoord').focus()}}
+else{let b=null;try{b=sessionStorage.getItem(PLEK);sessionStorage.removeItem(PLEK)}catch{}b=b||lees();if(b){bezig(true);(async()=>{try{await start(van64(b))}catch(x){console.error(x);if(el('slotform')){bezig(false);if(x?.name==='OperationError'){zet(null);zeg('Het wachtwoord is gewijzigd. Vul het nieuwe wachtwoord in.')}else zeg('De atlas kon niet worden geladen. Controleer je internet en ververs de pagina.')}}})()}else if(matchMedia('(hover:hover)').matches)el('wachtwoord').focus()}}
 </script>
 </body>
 </html>
