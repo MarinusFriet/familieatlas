@@ -37,7 +37,7 @@
 </main>
 <script>
 // Alles behalve dit scherm is versleuteld (AES-256-GCM). Het wachtwoord geeft via PBKDF2 toegang tot de sleutel.
-{const SLOT={"zout":"EFkG4QT6tmhU/IY1/l6dQQ==","rondes":3000000,"sleutel":"EWG2ckM8oTceebxCT8DWJLuoopI8AgR3J6a4RBt/VaEmHZYcRDqYJu7BgUvNmdrcIlXPrqKFN1mZqPOi","atlas":"d/d4fa6018.bin"};
+{const SLOT={"zout":"EFkG4QT6tmhU/IY1/l6dQQ==","rondes":3000000,"sleutel":"EWG2ckM8oTceebxCT8DWJLuoopI8AgR3J6a4RBt/VaEmHZYcRDqYJu7BgUvNmdrcIlXPrqKFN1mZqPOi","atlas":"d/3a3103a1.bin"};
 const el=i=>document.getElementById(i),van64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),naar64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const PLEK='familieatlas-sleutel',tekst=new TextEncoder();
 const lees=()=>{try{return localStorage.getItem(PLEK)}catch{return null}},zet=v=>{try{v?localStorage.setItem(PLEK,v):localStorage.removeItem(PLEK)}catch{}};
